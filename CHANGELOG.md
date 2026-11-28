@@ -1,0 +1,9 @@
+# Changelog
+
+## 0.1.0 - 2026-11-29
+
+### Added
+- `reorder-point plan`: daily demand, safety stock (demand and lead-time variability), reorder point, position, days of cover.
+- Order-up-to quantities with MOQ and pack size; STOCKOUT / ORDER / OK / NO_SALES statuses.
+- Column auto-detection, ISO and dd.mm.yyyy dates, new-product window, table / CSV / JSON output.
+- Synthetic example data with generator script; 10 tests.
