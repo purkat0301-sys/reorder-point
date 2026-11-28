@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- README Quick start now leads with the `--items` example; running without an items file treats stock as zero, so every selling SKU shows as STOCKOUT (explained in the README).
+
 ## 0.1.0 - 2026-11-29
 
 ### Added

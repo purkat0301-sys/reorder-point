@@ -39,11 +39,17 @@ The textbook fix (safety stock from demand variability and lead time) is simple 
 
 ```bash
 pip install git+https://github.com/purkat0301-sys/reorder-point
-reorder-point plan sales.csv --lead-time 21 --service 95
+reorder-point plan sales.csv --items items.csv --service 95
 reorder-point plan sales.csv --items items.csv --only-actions -o to_order.csv
 ```
 
-Your sales file needs only three columns; the items file is optional (without it every SKU gets the default lead time and zero stock):
+Pass `--items` with your stock on hand and lead times. Without it every SKU is treated as having **zero stock** and the default lead time (`--lead-time`, 14 days), so everything that sells shows as STOCKOUT; that mode is only useful for a first look at reorder points:
+
+```bash
+reorder-point plan sales.csv --lead-time 21 --service 95
+```
+
+Your sales file needs only three columns; the items file is optional but recommended:
 
 | File | Columns |
 |---|---|
