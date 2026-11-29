@@ -88,7 +88,7 @@ Built from scratch after looking at notebook-style inventory projects on GitHub 
 | Simulation, forecasting models, ABC-XYZ, EOQ | ❌ (roadmap: ABC, EOQ) | ✅ per their descriptions |
 | Zero dependencies, tested, CI | ✅ | see project |
 
-Prefer a spreadsheet? The *Inventory Reorder Tracker* template on [Gumroad](https://purkat.gumroad.com/l/gdtqrm) covers the same daily workflow in Google Sheets / Excel.
+Prefer a spreadsheet? The paid *Small Shop Inventory & Reorder Tracker* on [Gumroad](https://purkat.gumroad.com/l/gdtqrm) covers the same daily workflow as a spreadsheet. Built and tested in LibreOffice; not yet opened in real Excel or Google Sheets. This library is free and complete without it.
 
 ## FAQ
 
