@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### Changed
+- CI: GitHub Actions are pinned to commit SHAs, and third-party Python packages are installed with `constraints-ci.txt` (exact versions, regenerated with `uv pip compile`). No code change.
+
+## Unreleased
+
+### Changed
 - README Quick start now leads with the `--items` example; running without an items file treats stock as zero, so every selling SKU shows as STOCKOUT (explained in the README).
 
 ## 0.1.0 - 2026-11-29
