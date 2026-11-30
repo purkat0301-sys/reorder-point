@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from reorder_point import Item, daily_demand, load_items, load_sales, plan, z_for
+from reorder_point import Item, abc_classes, add_abc, daily_demand, load_items, load_sales, plan, z_for
 from reorder_point.cli import main
 from reorder_point.core import parse_date
 
@@ -105,3 +105,40 @@ def test_cli_json_only_actions_and_errors(capsys, tmp_path):
     assert [r["sku"] for r in rows] == ["CAP-01", "MUG-BLK"]
     assert main(["plan", str(tmp_path / "missing.csv")]) == 2
     assert "error:" in capsys.readouterr().err
+
+
+def test_abc_classes_hand_calculated():
+    # total 100: X 70 (share before 0% -> A), Y 15 (70% -> A), Z 10 (85% -> B), W 5 (95% -> C), V 0 -> C
+    got = abc_classes({"X": 70, "Y": 15, "Z": 10, "W": 5, "V": 0})
+    assert got == {"X": "A", "Y": "A", "Z": "B", "W": "C", "V": "C"}
+    # cuts 50/90: Y has 70% before it -> B, Z has 85% -> B, W has 95% -> C
+    assert abc_classes({"X": 70, "Y": 15, "Z": 10, "W": 5}, 0.5, 0.9) == {"X": "A", "Y": "B", "Z": "B", "W": "C"}
+    assert abc_classes({"B": 1, "A": 1}, 0.4, 0.9) == {"A": "A", "B": "B"}  # ties broken by SKU name
+    assert abc_classes({"A": 0}) == {"A": "C"}
+    with pytest.raises(ValueError):
+        abc_classes({"A": 1}, 0.9, 0.8)
+
+
+def test_add_abc_by_revenue_and_missing_price():
+    s = sales_from([10] * 10, "A") + sales_from([1] * 10, "B") + sales_from([1] * 10, "C")
+    items = {"A": Item("A", unit_price=1), "B": Item("B", unit_price=50), "C": Item("C")}
+    ps = {p.sku: p for p in add_abc(plan(s, items, days=10), items, "revenue")}
+    # revenue: B 500, A 100, C 0 -> B is A-class, A has 500/600 = 83% before it -> B-class
+    assert (ps["B"].abc, ps["A"].abc, ps["C"].abc) == ("A", "B", "C")
+    assert ps["B"].abc_value == 500 and "no unit_price" in ps["C"].notes[-1]
+    units = {p.sku: p.abc for p in add_abc(plan(s, items, days=10), items, "units")}
+    assert units["A"] == "A"
+
+
+def test_cli_abc_column_filter_and_errors(tmp_path, capsys):
+    args = ["plan", str(EX / "sales.csv"), "--items", str(EX / "items.csv")]
+    assert main(args + ["--abc", "revenue", "--json"]) == 0
+    rows = {r["sku"]: r for r in json.loads(capsys.readouterr().out)}
+    assert rows["MUG-BLK"]["abc"] == "A" and rows["SCARF-01"]["abc"] == "C"
+    assert main(args + ["--class", "C"]) == 0
+    out = capsys.readouterr().out
+    assert "SCARF-01" in out and "MUG-BLK" not in out
+    no_price = tmp_path / "items.csv"
+    no_price.write_text("sku,on_hand\nA,1\n")
+    assert main(["plan", str(EX / "sales.csv"), "--items", str(no_price), "--abc", "revenue"]) == 2
+    assert main(args + ["--abc-cuts", "95,80"]) == 2

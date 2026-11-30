@@ -1,7 +1,7 @@
-sku,lead_time_days,lead_time_std,on_hand,on_order,moq,pack_size,service_level,review_period
-MUG-BLK,21,4,150,0,100,24,95,7
-MUG-WHT,21,4,260,0,100,24,95,7
-TEE-M,14,2,95,150,50,10,98,7
-CAP-01,30,5,0,0,20,1,90,7
-BAG-TOTE,10,0,90,0,30,10,95,7
-SCARF-01,25,0,40,0,10,1,95,7
+sku,lead_time_days,lead_time_std,on_hand,on_order,moq,pack_size,service_level,review_period,unit_price
+MUG-BLK,21,4,150,0,100,24,95,7,12.5
+MUG-WHT,21,4,260,0,100,24,95,7,12.5
+TEE-M,14,2,95,150,50,10,98,7,18
+CAP-01,30,5,0,0,20,1,90,7,15
+BAG-TOTE,10,0,90,0,30,10,95,7,9
+SCARF-01,25,0,40,0,10,1,95,7,22
