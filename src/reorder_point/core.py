@@ -16,6 +16,13 @@ inside the window, the window starts at that first sale):
     order-up-to         = ROP + d * review_period
     suggested order     = order-up-to - position, at least MOQ, rounded up to pack size
                           (only when position <= ROP)
+
+ABC classification (Pareto), over the same window:
+    value per SKU       = units sold, or units sold * unit_price (basis "revenue")
+    sort by value, largest first (ties by SKU name); share_before = cumulative share
+    of the SKUs ranked above. A if share_before < a_cut (default 80%),
+    B if share_before < b_cut (default 95%), else C. SKUs with zero value are C.
+    So the SKU that crosses the 80% line is still A, and the top SKU is always A.
 """
 from __future__ import annotations
 
@@ -109,6 +116,7 @@ class Item:
     pack_size: float = 1
     service_level: float | None = None
     review_period: float | None = None
+    unit_price: float | None = None
 
 
 def load_items(path) -> dict[str, Item]:
@@ -124,7 +132,7 @@ def load_items(path) -> dict[str, Item]:
                 for f in ("lead_time_days", "lead_time_std", "on_hand", "on_order", "backorders", "moq", "pack_size"):
                     if (r.get(f) or "").strip():
                         kw[f] = num(r[f], f)
-                for f in ("service_level", "review_period"):
+                for f in ("service_level", "review_period", "unit_price"):
                     if (r.get(f) or "").strip():
                         kw[f] = num(r[f], f)
                 items[sku] = Item(sku=sku, **kw)
@@ -161,6 +169,8 @@ class Plan:
     order_qty: float
     status: str
     notes: list[str] = field(default_factory=list)
+    abc: str = ""
+    abc_value: float = 0.0
 
     def rounded(self) -> dict:
         d = asdict(self)
@@ -170,6 +180,7 @@ class Plan:
             d[k] = math.ceil(d[k] - 1e-9)
         d["days_of_cover"] = None if d["days_of_cover"] is None else round(d["days_of_cover"], 1)
         d["service_level"] = round(d["service_level"], 4)
+        d["abc_value"] = round(d["abc_value"], 2)
         d["notes"] = "; ".join(d["notes"])
         return d
 
@@ -232,3 +243,46 @@ def plan(sales, items: dict[str, Item] | None = None, *, days: int = 90, as_of: 
             order = _round_up(max(need, it.moq), it.pack_size)
         out.append(Plan(sku, n, total, d, sd, L, sl, z, ss, rop, it.on_hand, position, cover, order, status, notes))
     return out
+
+
+ABC_BASES = ("units", "revenue")
+
+
+def abc_classes(values: dict[str, float], a_cut: float = 0.80, b_cut: float = 0.95) -> dict[str, str]:
+    """Pareto ABC classes from a value per SKU (see the module docstring)."""
+    if not 0 < a_cut < b_cut <= 1:
+        raise ValueError(f"ABC cut-offs must satisfy 0 < A < B <= 100%, got {a_cut:g} and {b_cut:g}")
+    total = sum(v for v in values.values() if v > 0)
+    out: dict[str, str] = {}
+    before = 0.0
+    for sku, v in sorted(values.items(), key=lambda kv: (-kv[1], kv[0])):
+        if v <= 0 or total <= 0:
+            out[sku] = "C"
+            continue
+        share = before / total
+        out[sku] = "A" if share < a_cut else "B" if share < b_cut else "C"
+        before += v
+    return out
+
+
+def add_abc(plans: list[Plan], items: dict[str, Item] | None = None, basis: str = "units",
+            a_cut: float = 0.80, b_cut: float = 0.95) -> list[Plan]:
+    """Fill Plan.abc and Plan.abc_value in place; returns the same list."""
+    if basis not in ABC_BASES:
+        raise ValueError(f"ABC basis must be one of {', '.join(ABC_BASES)}, got {basis!r}")
+    items = items or {}
+    values = {}
+    for p in plans:
+        sold = max(p.total_sold, 0.0)
+        if basis == "revenue":
+            price = items[p.sku].unit_price if p.sku in items else None
+            if price is None:
+                p.notes.append("no unit_price, revenue counted as 0 for ABC")
+                price = 0.0
+            values[p.sku] = sold * price
+        else:
+            values[p.sku] = sold
+    classes = abc_classes(values, a_cut, b_cut)
+    for p in plans:
+        p.abc, p.abc_value = classes[p.sku], values[p.sku]
+    return plans

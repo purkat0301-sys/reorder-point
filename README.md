@@ -31,6 +31,7 @@ The textbook fix (safety stock from demand variability and lead time) is simple 
 - 🔔 **Reorder point, inventory position** (on hand + on order - backorders) and **days of cover**
 - 🧮 **Order quantity** to an order-up-to level, respecting **MOQ** and **pack size**
 - 🚦 **Statuses** sorted by urgency: `STOCKOUT`, `ORDER`, `OK`, `NO_SALES` (dead stock candidates)
+- 🅰️ **ABC classes** in their own column, by units sold or by revenue (`--abc revenue`); filter with `--class A`
 - 🆕 **New products handled**: the window starts at the first sale, with a note
 - 📤 Table, CSV or JSON output; `--only-actions` for a short Monday list
 - 🪶 **Zero dependencies**, Python standard library only
@@ -41,6 +42,7 @@ The textbook fix (safety stock from demand variability and lead time) is simple 
 pip install git+https://github.com/purkat0301-sys/reorder-point
 reorder-point plan sales.csv --items items.csv --service 95
 reorder-point plan sales.csv --items items.csv --only-actions -o to_order.csv
+reorder-point plan sales.csv --items items.csv --abc revenue --class A
 ```
 
 Pass `--items` with your stock on hand and lead times. Without it every SKU is treated as having **zero stock** and the default lead time (`--lead-time`, 14 days), so everything that sells shows as STOCKOUT; that mode is only useful for a first look at reorder points:
@@ -54,7 +56,7 @@ Your sales file needs only three columns; the items file is optional but recomme
 | File | Columns |
 |---|---|
 | [sales.csv](examples/sales.csv) | `date`, `sku`, `qty` (also accepts `order_date`, `product`, `quantity`, `units`, ...) |
-| [items.csv](examples/items.csv) | `sku`, `lead_time_days`, `lead_time_std`, `on_hand`, `on_order`, `backorders`, `moq`, `pack_size`, `service_level`, `review_period` (all optional except `sku`) |
+| [items.csv](examples/items.csv) | `sku`, `lead_time_days`, `lead_time_std`, `on_hand`, `on_order`, `backorders`, `moq`, `pack_size`, `service_level`, `review_period`, `unit_price` (all optional except `sku`; `unit_price` is needed only for `--abc revenue`) |
 
 ## How it works
 
@@ -73,6 +75,8 @@ flowchart LR
 Worked check from the screenshot, MUG-BLK: d = 6.16/day, sd = 2.49, L = 21 days, sL = 4 days, 95% service (z = 1.645).
 SS = 1.645 x sqrt(21 x 2.49² + 6.16² x 4²) = 45, ROP = 6.16 x 21 + 45 = 174. Position 150 is below 174, so order up to 174 + 6.16 x 7 = 217: need 67, raised to the MOQ of 100, rounded up to packs of 24 = **120**.
 
+ABC classes rank SKUs by units sold (or revenue) in the same window. A SKU is **A** while the SKUs ranked above it hold less than 80% of the total, **B** below 95%, otherwise **C** (change with `--abc-cuts 70,90`). SKUs with no sales are C.
+
 All formulas are listed at the top of [`core.py`](src/reorder_point/core.py) and covered by hand-calculated tests.
 
 ## Compared with the inspiration
@@ -85,7 +89,8 @@ Built from scratch after looking at notebook-style inventory projects on GitHub 
 | Lead-time variability in safety stock | ✅ | see project |
 | MOQ and pack-size rounding | ✅ | see project |
 | CSV / JSON output for automation | ✅ | see project |
-| Simulation, forecasting models, ABC-XYZ, EOQ | ❌ (roadmap: ABC, EOQ) | ✅ per their descriptions |
+| ABC classification | ✅ units or revenue | ✅ per their descriptions |
+| Simulation, forecasting models, XYZ, EOQ | ❌ (roadmap: EOQ) | ✅ per their descriptions |
 | Zero dependencies, tested, CI | ✅ | see project |
 
 Prefer a spreadsheet? The paid *Small Shop Inventory & Reorder Tracker* on [Gumroad](https://purkat.gumroad.com/l/gdtqrm) covers the same daily workflow as a spreadsheet. Built and tested in LibreOffice; not yet opened in real Excel or Google Sheets. This library is free and complete without it.
@@ -106,7 +111,7 @@ Prefer a spreadsheet? The paid *Small Shop Inventory & Reorder Tracker* on [Gumr
 
 ## Roadmap
 
-See [ROADMAP.md](ROADMAP.md): ABC classification, EOQ, XLSX input, intermittent-demand warning.
+See [ROADMAP.md](ROADMAP.md): EOQ, intermittent-demand warning, XLSX input, multiple locations.
 
 ## Related tools
 
